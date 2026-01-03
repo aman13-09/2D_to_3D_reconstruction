@@ -6,9 +6,9 @@ if __name__ == "__main__":
     checkpoint_dir.mkdir(exist_ok=True)
 
     # --------------------------
-    # 0️ Make imports flexible
+    # 0️⃣ Flexible imports
     # --------------------------
-    project_root = Path(__file__).resolve().parent.parent  # parent of src/
+    project_root = Path(__file__).resolve().parent.parent
     sys.path.append(str(project_root))
 
     from src.preprocessing import Pix3DDataset
@@ -18,10 +18,9 @@ if __name__ == "__main__":
     import torch.nn as nn
     from torch.utils.data import DataLoader
     import matplotlib.pyplot as plt
-    import numpy as np
 
     # --------------------------
-    # 1️ Device selection
+    # 1️⃣ Device selection
     # --------------------------
     if torch.backends.mps.is_available():
         device = torch.device("mps")
@@ -34,7 +33,7 @@ if __name__ == "__main__":
         print("Using CPU")
 
     # --------------------------
-    # 2️ Load datasets
+    # 2️⃣ Load datasets
     # --------------------------
     train_dataset = Pix3DDataset(
         root_dir=str(project_root / "dataset"),
@@ -49,24 +48,27 @@ if __name__ == "__main__":
     )
 
     train_loader = DataLoader(train_dataset, batch_size=4, shuffle=True, num_workers=2)
-    val_loader   = DataLoader(val_dataset, batch_size=4, shuffle=False, num_workers=2)
+    val_loader = DataLoader(val_dataset, batch_size=4, shuffle=False, num_workers=2)
 
     # --------------------------
-    # 3️ Initialize model
+    # 3️⃣ Initialize model
     # --------------------------
     model = ImageToVoxelModel().to(device)
 
-    pos_weight = torch.tensor([5.0]).to(device)
+    # --------------------------
+    # 4️⃣ Loss & optimizer
+    # --------------------------
+    pos_weight = torch.tensor([5.0]).to(device)  # handle sparse voxels
     criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
-
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)   
+    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=5, gamma=0.5)
 
     # --------------------------
-    # 4️ Visualization function
+    # 5️⃣ Visualization function
     # --------------------------
     def visualize_voxel(voxel_tensor, threshold=0.5):
         if isinstance(voxel_tensor, torch.Tensor):
-            voxel_tensor = voxel_tensor.detach().squeeze().cpu  ().numpy()
+            voxel_tensor = voxel_tensor.detach().squeeze().cpu().numpy()
         voxels = voxel_tensor > threshold
         fig = plt.figure()
         ax = fig.add_subplot(111, projection='3d')
@@ -79,12 +81,12 @@ if __name__ == "__main__":
         plt.show()
 
     # --------------------------
-    # 5️ Training loop with validation
+    # 6️⃣ Training loop with validation
     # --------------------------
-    num_epochs = 20 
+    num_epochs = 20
 
     for epoch in range(num_epochs):
-        # --- Training ---  
+        # --- Training ---
         model.train()
         total_train_loss = 0.0
         for images, voxels in train_loader:
@@ -101,6 +103,9 @@ if __name__ == "__main__":
 
         avg_train_loss = total_train_loss / len(train_loader)
 
+        # Step the learning rate scheduler
+        scheduler.step()
+
         # --- Validation ---
         model.eval()
         total_val_loss = 0.0
@@ -115,12 +120,11 @@ if __name__ == "__main__":
         print(f"Epoch [{epoch+1}/{num_epochs}] - Train Loss: {avg_train_loss:.4f} - Val Loss: {avg_val_loss:.4f}")
 
         # -----------------------------
-        # Save model checkpoint after each epoch
+        # Save checkpoint
         # -----------------------------
-        # Save checkpoint after each epoch
         checkpoint_path = checkpoint_dir / f"model_epoch_{epoch+1}.pth"
         torch.save(model.state_dict(), checkpoint_path)
 
-        # Visualize first sample from last validation batch     
+        # Visualize first sample from last validation batch
         sample_pred = torch.sigmoid(preds[0])
-        visualize_voxel(sample_pred, threshold=0.5) 
+        visualize_voxel(sample_pred, threshold=0.5)

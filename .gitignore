@@ -13,7 +13,7 @@ __pycache__/
 # Mac OS junk files
 .DS_Store
 
-# Json files
+# Json files    
 *.json
 
 # Folders
@@ -25,3 +25,6 @@ artifacts/
 .eggs/
 build/
 dist/
+
+# Large dataset
+dataset/
