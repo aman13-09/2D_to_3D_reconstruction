@@ -1,0 +1,4 @@
+Pillow
+trimesh
+matplotlib
+numpy

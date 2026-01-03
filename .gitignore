@@ -1,0 +1,27 @@
+# Python ignores
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+.env/
+
+# VS Code settings
+.vscode/
+
+# Mac OS junk files
+.DS_Store
+
+# Json files
+*.json
+
+# Folders
+logs/
+artifacts/
+
+# Python packaging
+*.egg-info/
+.eggs/
+build/
+dist/
